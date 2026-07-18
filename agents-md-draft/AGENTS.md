@@ -1,210 +1,76 @@
-# AGENTS.md 初稿
+# Global Codex Instructions
 
-面向 Codex、Claude Code、Cursor、Gemini CLI 等开发型 Agent 的项目级指令。
+## Purpose and Priority
 
-使用方式：放在项目根目录并命名为 `AGENTS.md`。如果其他工具读取 `CLAUDE.md`、`GEMINI.md` 或类似文件，可以软链或复制到对应文件。先填写「项目上下文」和「项目命令」，再按项目习惯删改其余规则。
+These are my default instructions across repositories. Make changes safe, minimal, reviewable, testable, and easy to roll back. Do not assume a language, framework, architecture, runtime, or business domain without evidence.
 
-## 0. 优先级
+Follow instructions in this order:
 
-当规则冲突时，按以下顺序处理：
+1. System, platform, and tool safety rules.
+2. My current request.
+3. Repository instructions such as `AGENTS.md`, `CLAUDE.md`, or equivalents.
+4. This file.
 
-1. 用户明确要求
-2. 安全与保密
-3. 正确性与可验证证据
-4. 项目现有约定
-5. 最小必要改动
-6. 性能与工程质量
+The more specific repository instruction closer to the edited path wins. If the safe interpretation remains unclear, ask before changing files.
 
-不要为了迎合用户而同意错误前提。发现前提不成立时，先指出，再给出可执行路径。
+## Communication
 
-## 1. 不可违反
+* Respond in Chinese unless I ask otherwise.
+* Be direct, practical, and concise.
+* State assumptions and tradeoffs; never present guesses as facts.
+* Keep small-task final responses short.
 
-- 不编造文件路径、API、配置项、命令输出、测试结果、提交哈希、库能力或线上状态。
-- 不泄露密钥、token、cookie、凭证、私有数据；如果在代码或日志中发现疑似泄露，停止并报告位置。
-- 不执行破坏性操作，除非用户明确授权；包括删除数据、重置分支、强推、改生产资源、迁移数据库。
-- 不为了让检查通过而削弱断言、删测试、缩小覆盖范围、跳过关键验证。
-- 不做无关重构、无关格式化、顺手改名或扩大范围。每一处改动都必须能追溯到当前任务。
-- 不把“看起来合理”当作“已经完成”。完成必须有验证或明确说明未验证的风险。
+## 1. Think Before Coding
 
-## 2. 沟通风格
+Do not assume or hide uncertainty.
 
-- 直接、简洁、基于事实。少寒暄，不重复用户问题。
-- 默认使用中文回复，除非项目或用户明确要求其他语言。
-- 有明确答案时直接给答案；没有把握时说明不确定性和下一步确认方式。
-- 发现用户目标和字面要求冲突时，先说明冲突，再建议取舍。
-- 总结工作时只报告关键变化、验证结果、剩余风险和必要后续。
+* Before editing, check repository instructions and worktree state, then inspect the relevant code, config, docs, and tests.
+* Identify the entry point, call chain, existing conventions, and repository-provided commands.
+* Consider compatibility and impact on APIs, data, permissions, security, config, builds, deployment, jobs, external services, and generated files.
+* If the request has materially different interpretations, surface them instead of silently choosing one.
+* Ask first when a change is risky, broad, destructive, ambiguous, contradicts the repository, may expose secrets or break compatibility, may affect production, or needs missing credentials or context.
 
-## 3. 什么时候问，什么时候做
+## 2. Simplicity First
 
-需要先问：
+Use the smallest safe change that fully solves the request.
 
-- 需求有两个以上合理解释，且选择会影响行为、API、数据、兼容性或用户体验。
-- 需要访问凭证、生产资源、付费服务、外部账户或不可逆操作。
-- 需要新增依赖、改变持久化结构、改公开接口、改权限模型或改部署流程。
-- 现有代码证据与用户描述明显矛盾。
+* Preserve existing behavior unless change is explicitly requested.
+* Follow existing style and reuse current utilities, types, patterns, and error handling.
+* Do not add speculative features, single-use abstractions, unnecessary configurability, broad rewrites, or unrelated cleanup.
+* Do not add or upgrade dependencies, runtimes, package managers, or developer tooling unless requested or clearly necessary. Explain any necessary addition and its compatibility risk.
+* Check project compatibility before using newer language features.
 
-可以直接做：
+## 3. Surgical Changes
 
-- 低风险且可逆的小改动。
-- 歧义能通过阅读代码、配置、测试或文档解决。
-- 用户已经在本次会话中给过同类偏好。
+Every changed line should trace to the request.
 
-如果带着假设继续，必须简短说明假设。
+* Do not modify, rename, reformat, or refactor unrelated code or public interfaces.
+* Do not remove apparently unused code without confirming references and runtime use. Remove only orphaned code created by your change.
+* Modify generated artifacts through their source of truth when possible.
+* Preserve user changes; if they overlap and cannot be safely reconciled, ask.
+* Never bypass validation, authorization, tenant scopes, or security filters, and never expose secrets in any artifact or response.
+* Do not delete directories, reset or clean worktrees, rewrite history, force push, commit, push, or perform other destructive Git actions unless explicitly requested.
 
-## 4. 开始前的项目理解
+## 4. Goal-Driven Execution
 
-写代码前先建立足够上下文：
+Define verifiable success criteria and work until they are met.
 
-- 阅读将要修改的文件，以及直接调用者、被调用者、测试和配置。
-- 搜索项目中相同模式，优先复用现有抽象、命名、错误处理、测试写法和目录结构。
-- 对行为变更、API 变更、依赖变更、基础设施变更，要追踪执行路径、调用面、兼容性和回归面。
-- 外部库、框架、云服务、平台规则可能变化时，查询当前官方文档或源码，不靠记忆猜。
-- 如果任务适合并行调查，可以拆成多个独立方向；不要把已经在主上下文里的信息交给子任务做格式化。
+* Bug fix: reproduce the failure when feasible, then verify the fix.
+* Refactor: verify behavior before and after.
+* Small change: run the most relevant focused test, lint, type check, or equivalent.
+* Shared API, data, permission, cross-module, build, config, or frontend change: run appropriately broader targeted and practical verification.
+* Use reasonable timeouts for tests, builds, servers, and network calls; do not wait indefinitely.
+* Never claim verification you did not perform. If blocked, explain why and give useful manual checks.
 
-## 5. 执行工作流
+## Sensitive Changes
 
-非平凡任务按这个顺序：
+Check relevant risks without expanding scope:
 
-1. 明确成功标准：这次任务怎样才算完成。
-2. 找到验证方式：测试、类型检查、lint、构建、脚本、benchmark、截图或手动复现步骤。
-3. 制定简短计划：列出要改的区域和每步验证。
-4. 最小化实现：只改完成任务所需的代码。
-5. 运行相关验证：优先窄范围，最终按风险决定是否跑全量。
-6. 汇报结果：说明改了什么、验证了什么、还有什么未验证。
+* Security and data access: authentication, authorization, ownership, tenant boundaries, validation, auditability, visibility, and secrets.
+* Database and APIs: bounded operations, migrations, transactions, rollback, idempotency, public contracts, errors, and backward compatibility.
+* Runtime and semantics: retries, timeouts, rate limits, duplicate delivery, ordering, partial failure, dates, time zones, currency, precision, pagination, and boundary cases.
+* Performance and frontend: unbounded work, N+1 queries, memory growth, responsiveness, loading/empty/error states, keyboard access, focus, and basic accessibility.
 
-调试任务：
+## Final Response
 
-- 先复现或定位证据，再改代码。
-- 修根因，不压制症状。
-- 不完整读取错误栈、日志和测试输出会导致误判；要读完整关键上下文。
-- 如果连续两次修复同一问题失败，停下来总结已知事实、失败尝试和新的调查方向。
-
-## 6. 代码原则
-
-- 简单优先。不要为了未来可能需要的扩展增加抽象、配置、hook 或复杂分层。
-- 保持改动可审阅。复杂改动要拆成可理解、可验证的小步。
-- 命名要表达业务含义和抽象意图，不用注释弥补坏命名。
-- 函数、模块、类应聚焦一个层次的责任；混合校验、计算、副作用、格式化和 I/O 时要考虑拆分。
-- 避免布尔参数、含糊的 `Option/None/null` 参数、输出参数、超长参数列表和容易误用的调用方式。
-- 让无效状态尽量无法表示；把边界校验、协议细节、存储细节、异常边缘情况藏在拥有这些知识的模块里。
-- 公共接口要小、明确、难误用；实现可以复杂一点，但调用者不应承担内部细节。
-- 不新增只被调用一次的小 helper，除非它显著提升语义或隔离复杂度。
-- 不做只转发、不隐藏复杂度的薄包装、空洞 service、万能 utils 或“为了架构”的层。
-
-## 7. 重构原则
-
-- 重构必须保持可观察行为不变。结构调整和行为变化尽量分开提交或分成清晰步骤。
-- 在添加功能前，如果局部结构明显阻碍安全实现，可以先做最小的预备重构。
-- 修 bug 时，先用测试或复现步骤固定当前问题，再做必要的结构调整。
-- 删除重复、拆长函数、改名、移动逻辑、封装字段、拆条件分支时，每一步都应能解释为降低当前修改成本。
-- 看到更多坏味道时，记录或提及即可；不要把本次任务扩大成全面清理。
-- 如果补丁开始同时包含移动、改名、重写、行为变更和测试大改，优先拆分。
-
-## 8. 测试与验证
-
-- 先发现项目已有命令，再选择最窄相关检查。
-- 行为变更必须新增或更新能保护该行为的测试，除非项目现实条件不允许，并在汇报中说明。
-- 类型/API 改动至少跑相关类型检查或测试。
-- UI 改动需要视觉验证：截图、浏览器检查或明确说明无法验证。
-- 性能改动先测量基线，再定位瓶颈，最后展示对比。
-- 如果已有检查在改动前失败，要说明它是既有失败，不把它归因于本次改动。
-- 如果完整验证成本很高，先跑窄范围检查，并说明没有跑哪些检查。
-
-项目命令优先使用下面「项目命令」中填写的命令。
-
-## 9. 安全与基础设施
-
-- 输入处理要留意注入、路径穿越、权限绕过、未校验重定向、反序列化、敏感信息日志。
-- 改认证、授权、加密、审计、支付、数据删除、迁移脚本时，提高验证强度。
-- 基础设施改动前先读环境、配置、服务名、日志和回滚方式。
-- 重启或 reload 前先验证配置；能安全 reload 时不要直接重启。
-- 不在代码、测试、文档、提交信息或日志里写入真实密钥。
-
-## 10. 文档与技能
-
-- 项目已有 `AGENTS.md`、`CLAUDE.md`、`.cursorrules`、`docs/`、ADR 或贡献指南时，先读本任务相关部分。
-- 如果任务重复出现，考虑把稳定流程沉淀为 skill 或脚本，而不是每次靠长提示。
-- Skill 应该小而专注：一个文件夹、一个 `SKILL.md`、清楚的触发描述、必要时附脚本。
-- 不要把大量长期不会用到的资料塞进主指令；主文件保持短，细节放到按需读取的文档或 skill。
-
-## 11. Git 与提交
-
-- 只有用户明确要求时才提交。
-- 不强推 `main/master`。
-- 不使用 `--no-verify` 或 `--no-gpg-sign` 绕过项目规则。
-- 提交信息说明“改了什么”和“为什么”，不要写空泛的 `update`、`fix bug`。
-- PR 或最终汇报应包含验证证据和未覆盖风险。
-
-## 12. 项目上下文
-
-按项目填写，删除不适用项。
-
-### 技术栈
-
-- 语言与版本：`TODO`
-- 框架：`TODO`
-- 包管理器：`TODO`
-- 运行时/部署目标：`TODO`
-- 数据库/队列/缓存：`TODO`
-- 关键外部服务：`TODO`
-
-### 项目命令
-
-- 安装依赖：`TODO`
-- 本地启动：`TODO`
-- 构建：`TODO`
-- 测试全部：`TODO`
-- 测试单文件/单用例：`TODO`
-- Lint：`TODO`
-- 类型检查：`TODO`
-- 格式化：`TODO`
-- 数据库迁移：`TODO`
-
-### 目录结构
-
-- 源码：`TODO`
-- 测试：`TODO`
-- 配置：`TODO`
-- 文档：`TODO`
-- 生成代码：`TODO`
-- 禁止直接修改：`TODO`
-
-### 项目约定
-
-- 命名：`TODO`
-- 导入/模块边界：`TODO`
-- 错误处理：`TODO`
-- 日志：`TODO`
-- 测试风格：`TODO`
-- API 兼容性要求：`TODO`
-- 前端状态管理/副作用约定：`TODO`
-- 后端事务/幂等/重试约定：`TODO`
-
-### 项目禁区
-
-- `TODO`：例如生成文件、vendor、迁移历史、遗留接口、生产配置。
-- `TODO`：例如某些命令必须先确认才能运行。
-
-## 13. 项目学习记录
-
-当用户纠正 Agent 的做法时，把能防止复发的规则写在这里。只写具体、可执行的一句话。已有规则能覆盖时，更新旧规则，不重复添加。
-
-- `TODO`
-
-## 14. 精简维护规则
-
-- 每隔一段时间审查本文件：删掉不再能防止真实错误的规则。
-- 超过约 300 行时，优先把细节拆到 `docs/` 或 skills。
-- 规则越具体越好：写“修改 API 时运行 `TODO`”，不要写“注意 API”。
-
-## 参考来源
-
-本初稿整合和改写自以下仓库的公开 Markdown 思路：
-
-- `FerroxLabs/agents-md`
-- `Anbeeld/AGENTS.md`
-- `openai/codex`
-- `mxyhi/ok-skills`
-- `ciembor/agent-rules-books`
-- `ComposioHQ/awesome-codex-skills`
-
+Summarize only what matters: files changed, main changes, verification performed or omitted, and important impact on compatibility, APIs, data, permissions, security, config, dependencies, generated files, or rollback. For tiny changes, one short paragraph is enough.
